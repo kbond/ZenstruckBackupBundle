@@ -2,33 +2,27 @@
 
 namespace Zenstruck\BackupBundle\Command;
 
-use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Zenstruck\Backup\Console\Command\RunCommand as BaseRunCommand;
 use Zenstruck\Backup\Console\Helper\BackupHelper;
+use Zenstruck\Backup\Executor;
+use Zenstruck\Backup\ProfileRegistry;
 
 /**
  * @author Kevin Bond <kevinbond@gmail.com>
  */
+#[AsCommand('zenstruck:backup:run')]
 class RunCommand extends BaseRunCommand
 {
-    protected function execute(InputInterface $input, OutputInterface $output): int
+    public function __construct(
+        private readonly ProfileRegistry $profileRegistry,
+        private readonly Executor $executor,
+    ) {
+        parent::__construct();
+    }
+
+    protected function getBackupHelper(): BackupHelper
     {
-        /** @var Application $application */
-        $application = $this->getApplication();
-
-        if (!$application instanceof Application) {
-            throw new \RuntimeException('Application must be instance of Symfony\Bundle\FrameworkBundle\Console\Application');
-        }
-
-        $container = $application->getKernel()->getContainer();
-
-        $this->getHelperSet()->set(new BackupHelper(
-            $container->get('zenstruck_backup.profile_registry'),
-            $container->get('zenstruck_backup.executor')
-        ));
-
-        return parent::execute($input, $output);
+        return new BackupHelper($this->profileRegistry, $this->executor);
     }
 }
